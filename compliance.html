@@ -596,7 +596,7 @@ footer{background:var(--ink);color:rgba(255,255,255,0.7);padding:64px 40px 24px}
 .compliance-section-link:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;color:var(--accent-h)}
 #overviewSection,#caseLibrarySection,#liveIntelSection,#jurisdictionsWorkspace,#selfCheckWorkspace,#sanctionsIntelSection{scroll-margin-top:112px}
 .overview-intel-section,.deadline-section,.workspace-section,.sanctions-intel-section,.screen-section{padding:0 40px 22px}
-#liveIntelSection{padding-top:24px}
+#sanctionsIntelSection{padding-top:24px}
 .workspace-inner{max-width:var(--max);margin:0 auto}
 .overview-intel-section>.overview-intel-inner,.deadline-section>.wrap,.workspace-section>.workspace-inner,.sanctions-intel-section>.sanctions-intel-inner,.screen-section>.screen-inner{max-width:var(--max);margin:0 auto;padding:24px;background:#fafbfc;border:1px solid var(--hl2);border-radius:14px}
 .deadline-section>.wrap{padding:24px}
@@ -844,7 +844,7 @@ footer{background:var(--ink);color:rgba(255,255,255,0.7);padding:64px 40px 24px}
   .notes-cell{max-width:150px}
   .deadline-section{padding:0 20px 48px}
   .overview-intel-section,.deadline-section,.workspace-section,.sanctions-intel-section,.screen-section{padding:0 14px 16px}
-  #liveIntelSection{padding-top:16px}
+  #sanctionsIntelSection{padding-top:16px}
   .overview-intel-section>.overview-intel-inner,.deadline-section>.wrap,.workspace-section>.workspace-inner,.sanctions-intel-section>.sanctions-intel-inner,.screen-section>.screen-inner{padding:18px}
   .compliance-section-nav-inner{padding:0 12px}
   .workspace-heading{align-items:flex-start;flex-direction:column}
@@ -920,13 +920,78 @@ footer{background:var(--ink);color:rgba(255,255,255,0.7);padding:64px 40px 24px}
 <nav class="compliance-section-nav" id="complianceSectionNav" aria-label="Compliance workspace sections">
   <div class="compliance-section-nav-inner">
     <a class="compliance-section-link active" href="#overviewSection" data-section="overviewSection" data-i18n="side.overview">Overview</a>
+    <a class="compliance-section-link" href="#sanctionsIntelSection" data-section="sanctionsIntelSection" data-i18n="side.screen">Sanctions</a>
     <a class="compliance-section-link" href="#liveIntelSection" data-section="liveIntelSection" data-i18n="side.live">Live Intel</a>
     <a class="compliance-section-link" href="#caseLibrarySection" data-section="caseLibrarySection" data-i18n="side.caseLibrary">Case Learning</a>
     <a class="compliance-section-link" href="#jurisdictionsWorkspace" data-section="jurisdictionsWorkspace" data-i18n="side.juris">Jurisdictions</a>
     <a class="compliance-section-link" href="#selfCheckWorkspace" data-section="selfCheckWorkspace" data-i18n="side.check">Self-Check</a>
-    <a class="compliance-section-link" href="#sanctionsIntelSection" data-section="sanctionsIntelSection" data-i18n="side.screen">Sanctions</a>
   </div>
 </nav>
+
+<!-- SANCTIONS INTELLIGENCE -->
+<section class="sanctions-intel-section" id="sanctionsIntelSection" aria-labelledby="sanctionsIntelTitle">
+  <div class="sanctions-intel-inner">
+    <div class="sanctions-intel-header">
+      <h2 id="sanctionsIntelTitle" data-i18n="sanctions.title">Sanctions Intelligence</h2>
+      <p data-i18n="sanctions.subtitle">Official sanctions lists, designated entities and crypto addresses across major authorities.</p>
+    </div>
+
+    <div class="sanctions-summary" aria-label="Sanctions data coverage">
+      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsOfficialSources">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.officialSources">Official Authorities</span></div>
+      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsDesignationTotal">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.entityDesignations">Sanctions Designations</span></div>
+      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsCryptoTargetTotal">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.cryptoTargets">Crypto-related Targets</span></div>
+      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsAddressTotal">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.cryptoAddresses">Official Crypto Addresses</span></div>
+      <div class="sanctions-summary-item"><span class="sanctions-summary-label" id="sanctionsSummarySync" data-i18n="sanctions.loadingSync">Last synced: loading...</span></div>
+    </div>
+
+    <div class="sanctions-workspace">
+      <aside class="sanctions-sources" aria-labelledby="sanctionsSourcesTitle">
+        <h3 class="sanctions-panel-title" id="sanctionsSourcesTitle" data-i18n="sanctions.sources">Sanctions Sources</h3>
+        <div class="sanctions-source-nav" id="sanctionsSourceNav" role="navigation" aria-label="Sanctions sources"></div>
+      </aside>
+
+      <div class="sanctions-main">
+        <div class="sanctions-search-row">
+          <label class="sanctions-search-wrap" for="sanctionsSearch">
+            <span class="sanctions-search-icon" aria-hidden="true">&#128269;</span>
+            <input class="sanctions-search" id="sanctionsSearch" type="search" autocomplete="off" data-i18n-ph="sanctions.searchPh" placeholder="Search entity, crypto address or reference...">
+          </label>
+        </div>
+        <div class="sanctions-filterbar">
+          <div class="sanctions-filtergroup" id="sanctionsTypeFilters" aria-label="Record type filters"></div>
+          <div class="sanctions-filtergroup" id="sanctionsRecencyFilters" aria-label="Recency filters"></div>
+          <select class="sanctions-window" id="sanctionsWindow" aria-label="Latest additions time window" hidden>
+            <option value="1">24H</option>
+            <option value="7" selected>7D</option>
+            <option value="30">30D</option>
+          </select>
+        </div>
+        <div class="sanctions-results-meta">
+          <span id="sanctionsResultCount"></span>
+          <span class="sanctions-sort-note" data-i18n="sanctions.sort">Sorted by official designation date</span>
+        </div>
+        <div class="sanctions-table-wrap">
+          <table class="sanctions-table">
+            <thead>
+              <tr>
+                <th data-i18n="sanctions.thDate">Designation date</th>
+                <th data-i18n="sanctions.thEntity">Entity</th>
+                <th data-i18n="sanctions.thAuthority">Authority</th>
+                <th data-i18n="sanctions.thMeasure">Measure / Programme</th>
+                <th data-i18n="sanctions.thCrypto">Crypto relevance</th>
+                <th data-i18n="sanctions.thWallets">Official wallets</th>
+              </tr>
+            </thead>
+            <tbody id="sanctionsTableBody">
+              <tr><td colspan="6" class="sanctions-loading" data-i18n="sanctions.loading">Loading official sanctions data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="sanctions-pagination" id="sanctionsPagination" aria-label="Sanctions records pagination"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- LIVE COMPLIANCE SIGNALS -->
 <section class="overview-intel-section" id="liveIntelSection">
@@ -1296,71 +1361,6 @@ footer{background:var(--ink);color:rgba(255,255,255,0.7);padding:64px 40px 24px}
           <button class="wiz-btn" onclick="resetCheck()" data-i18n="cp.check.restart">&#8634; Start New Assessment</button>
           <div></div>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- SANCTIONS INTELLIGENCE -->
-<section class="sanctions-intel-section" id="sanctionsIntelSection" aria-labelledby="sanctionsIntelTitle">
-  <div class="sanctions-intel-inner">
-    <div class="sanctions-intel-header">
-      <h2 id="sanctionsIntelTitle" data-i18n="sanctions.title">Sanctions Intelligence</h2>
-      <p data-i18n="sanctions.subtitle">Official sanctions lists, designated entities and crypto addresses across major authorities.</p>
-    </div>
-
-    <div class="sanctions-summary" aria-label="Sanctions data coverage">
-      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsOfficialSources">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.officialSources">Official Authorities</span></div>
-      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsDesignationTotal">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.entityDesignations">Sanctions Designations</span></div>
-      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsCryptoTargetTotal">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.cryptoTargets">Crypto-related Targets</span></div>
-      <div class="sanctions-summary-item"><strong class="sanctions-summary-value" id="sanctionsAddressTotal">--</strong><span class="sanctions-summary-label" data-i18n="sanctions.cryptoAddresses">Official Crypto Addresses</span></div>
-      <div class="sanctions-summary-item"><span class="sanctions-summary-label" id="sanctionsSummarySync" data-i18n="sanctions.loadingSync">Last synced: loading...</span></div>
-    </div>
-
-    <div class="sanctions-workspace">
-      <aside class="sanctions-sources" aria-labelledby="sanctionsSourcesTitle">
-        <h3 class="sanctions-panel-title" id="sanctionsSourcesTitle" data-i18n="sanctions.sources">Sanctions Sources</h3>
-        <div class="sanctions-source-nav" id="sanctionsSourceNav" role="navigation" aria-label="Sanctions sources"></div>
-      </aside>
-
-      <div class="sanctions-main">
-        <div class="sanctions-search-row">
-          <label class="sanctions-search-wrap" for="sanctionsSearch">
-            <span class="sanctions-search-icon" aria-hidden="true">&#128269;</span>
-            <input class="sanctions-search" id="sanctionsSearch" type="search" autocomplete="off" data-i18n-ph="sanctions.searchPh" placeholder="Search entity, crypto address or reference...">
-          </label>
-        </div>
-        <div class="sanctions-filterbar">
-          <div class="sanctions-filtergroup" id="sanctionsTypeFilters" aria-label="Record type filters"></div>
-          <div class="sanctions-filtergroup" id="sanctionsRecencyFilters" aria-label="Recency filters"></div>
-          <select class="sanctions-window" id="sanctionsWindow" aria-label="Latest additions time window" hidden>
-            <option value="1">24H</option>
-            <option value="7" selected>7D</option>
-            <option value="30">30D</option>
-          </select>
-        </div>
-        <div class="sanctions-results-meta">
-          <span id="sanctionsResultCount"></span>
-          <span class="sanctions-sort-note" data-i18n="sanctions.sort">Sorted by official designation date</span>
-        </div>
-        <div class="sanctions-table-wrap">
-          <table class="sanctions-table">
-            <thead>
-              <tr>
-                <th data-i18n="sanctions.thDate">Designation date</th>
-                <th data-i18n="sanctions.thEntity">Entity</th>
-                <th data-i18n="sanctions.thAuthority">Authority</th>
-                <th data-i18n="sanctions.thMeasure">Measure / Programme</th>
-                <th data-i18n="sanctions.thCrypto">Crypto relevance</th>
-                <th data-i18n="sanctions.thWallets">Official wallets</th>
-              </tr>
-            </thead>
-            <tbody id="sanctionsTableBody">
-              <tr><td colspan="6" class="sanctions-loading" data-i18n="sanctions.loading">Loading official sanctions data...</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="sanctions-pagination" id="sanctionsPagination" aria-label="Sanctions records pagination"></div>
       </div>
     </div>
   </div>
@@ -5068,11 +5068,8 @@ function setupComplianceWorkspaceIA() {
     var selfInner = selfWorkspace.querySelector('.workspace-inner');
     selfInner.appendChild(createWorkspacePanel('business', check, true));
     selfInner.appendChild(createWorkspacePanel('token', mica, false));
-    var sanctionsIntel = document.getElementById('sanctionsIntelSection');
     var screening = document.getElementById('screenSection');
-    if (sanctionsIntel) selfWorkspace.after(sanctionsIntel);
-    if (screening && sanctionsIntel) sanctionsIntel.after(screening);
-    else if (screening) selfWorkspace.after(screening);
+    if (screening) selfWorkspace.after(screening);
   }
 
   var stickyLinks = document.querySelectorAll('.compliance-section-link');
