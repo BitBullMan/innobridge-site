@@ -1,0 +1,31 @@
+name: Check sanctions notices
+on:
+  schedule:
+    - cron: '17 23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sanctions-notice-checks
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+      - run: node --test tests/notice-checks.cjs
+      - id: verify
+        run: node scripts/check-notices.cjs
+      - name: Record results even on partial failure
+        if: always() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/notice-checks.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh notice evidence checks"
+          gh auth setup-git
+          git push origin HEAD:main
