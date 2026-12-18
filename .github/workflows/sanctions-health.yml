@@ -1,0 +1,24 @@
+name: Five-source sanctions health
+on:
+  schedule:
+    - cron: '43 2,6,10,14,18,22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: sanctions-health
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 21
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/sanctions_health.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanctions-health
+          path: sanctions-health.json
+          retention-days: 30
+          if-no-files-found: error

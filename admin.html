@@ -1883,13 +1883,13 @@ async function loadOverview() {
     safeCount('aml_user_profiles'),
     safeCount('user_briefing_subscriptions', q => q.eq('briefing_key', DAILY_BRIEFING_KEY).eq('delivery_channel', 'email').eq('status', 'active')),
     safeCount('aml_addresses', q => q.eq('status', 'active')),
-    safeCount('sanctions_designations', q => q.eq('is_active', true)),
+    safeCount('sanctions_designations', q => q.eq('status', 'active')),
     safeCount('news', q => q.gte('published_at', new Date(Date.now() - 86400000).toISOString())),
     safeCount('compliance_news_signals', q => q.gte('created_at', new Date(Date.now() - 86400000).toISOString())),
     sb.from('aml_user_profiles').select('*').order('created_at', { ascending: false }).limit(6),
     sb.from('user_briefing_subscriptions').select('*').eq('briefing_key', DAILY_BRIEFING_KEY).eq('delivery_channel', 'email'),
     safeLatest('aml_addresses', 'updated_at'),
-    safeLatest('sanctions_designations', 'updated_at'),
+    oldestSanctionsSync(),
     safeLatest('news', 'published_at'),
     safeLatest('compliance_news_signals', 'created_at'),
     safeLatest('briefing_runs', 'created_at'),
@@ -1903,7 +1903,7 @@ async function loadOverview() {
     ['News ingestion', newsLatest.row?.published_at || newsLatest.row?.created_at, newsLatest.available],
     ['Compliance signals', signalLatest.row?.created_at || signalLatest.row?.published_at, signalLatest.available],
     ['Freeze data', freezeLatest.row?.updated_at || freezeLatest.row?.created_at, freezeLatest.available],
-    ['Sanctions / OFAC', sanctionsLatest.row?.updated_at || sanctionsLatest.row?.created_at, sanctionsLatest.available],
+    ['Sanctions · oldest sync', sanctionsLatest.row?.last_synced_at, sanctionsLatest.available],
     ['Regulatory updates', regulatoryLatest.row?.updated_at || regulatoryLatest.row?.created_at, regulatoryLatest.available],
     ['Enforcement', enforcementLatest.row?.updated_at || enforcementLatest.row?.created_at, enforcementLatest.available],
     ['Daily briefing', briefingLatest.row?.created_at || briefingLatest.row?.generated_at, briefingLatest.available]
@@ -3727,6 +3727,23 @@ async function performRegintelReview(caseId, decision) {
   }
 }
 
+async function oldestSanctionsSync() {
+  try {
+    const res = await fetch(API_ENDPOINT+'?action=sanctions_intelligence&limit=1',{cache:'no-store'});
+    const data = await res.json();
+    const rows = data.coverage || [];
+    if (!res.ok || !data.success || !['OFAC','UK','EU','UN','IL_NBCTF'].every(code =>
+      rows.some(r=>r.source_code===code && Date.parse(r.last_synced_at)<=Date.now()))) throw Error('Incomplete source timestamps');
+    return {available:true,row:rows.sort((a,b)=>Date.parse(a.last_synced_at)-Date.parse(b.last_synced_at))[0]};
+  } catch(error) { return {available:false,error:error.message}; }
+}
+
+function sourceSyncLabel(row) {
+  const age = Date.now()-Date.parse(row.last_synced_at);
+  if (!Number.isFinite(age) || age<0) return 'Sync unavailable';
+  return (age>36*3600000 ? 'Overdue' : 'Last sync')+' · '+opsDate(row.last_synced_at);
+}
+
 async function loadSanctionsOps() {
   const area=document.getElementById('sanctionsOpsArea'); area.innerHTML='<div class="empty-state"><div class="loading-spinner" style="margin:0 auto;"></div></div>';
   try {
@@ -3734,14 +3751,14 @@ async function loadSanctionsOps() {
     const response=await fetch(`${API_ENDPOINT}?action=sanctions_intelligence&limit=10&offset=0`,{headers:{apikey:SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`},cache:'no-store'});
     const payload=await response.json(); if(!response.ok||!payload.success)throw new Error(payload.error||`Request failed (${response.status})`);
     const records=payload.items||[]; const coverage=payload.coverage||[];
-    area.innerHTML=`<div class="metric-strip"><div><strong>${Number(payload.official_sources||coverage.length||0).toLocaleString()}</strong><span>Official sources</span></div><div><strong>${Number(payload.entity_designations||0).toLocaleString()}</strong><span>Designations</span></div><div><strong>${Number(payload.crypto_addresses||0).toLocaleString()}</strong><span>Crypto addresses</span></div><div><strong>${payload.authenticated?'Authenticated':'Preview'}</strong><span>Current access mode</span></div></div><div class="ops-empty" style="margin-bottom:14px;">Sanctions authorization is unchanged and remains enforced by the existing Edge Function.</div><div class="source-grid">${coverage.map(c=>`<div class="ops-card"><strong>${esc(c.source_name||c.source_code||'Source')}</strong><div class="tiny-muted">${Number(c.designation_count||0).toLocaleString()} designations · ${Number(c.address_count||0).toLocaleString()} addresses</div></div>`).join('')}</div><div class="table-card" style="margin-top:14px;"><div class="table-wrapper"><table><thead><tr><th>Designation date</th><th>Entity</th><th>Program</th><th>Type</th><th>Source</th></tr></thead><tbody>${records.map(r=>`<tr><td>${esc(r.designation_date||r.added_date||'—')}</td><td><strong>${esc(r.entity_name||r.name||r.address||'—')}</strong></td><td>${esc(r.program_name||'—')}</td><td>${esc(r.record_type||r.entity_type||'—')}</td><td>${esc(r.source_name||r.source_code||'—')}</td></tr>`).join('')||'<tr><td colspan="5"><div class="empty-state">No sanctions records returned.</div></td></tr>'}</tbody></table></div></div>`;
+    area.innerHTML=`<div class="metric-strip"><div><strong>${Number(payload.official_sources||coverage.length||0).toLocaleString()}</strong><span>Official sources</span></div><div><strong>${Number(payload.entity_designations||0).toLocaleString()}</strong><span>Designations</span></div><div><strong>${Number(payload.crypto_addresses||0).toLocaleString()}</strong><span>Crypto addresses</span></div><div><strong>${payload.authenticated?'Authenticated':'Preview'}</strong><span>Current access mode</span></div></div><div class="ops-empty" style="margin-bottom:14px;">Source sync times are independent of designation dates.</div><div class="source-grid">${coverage.map(c=>`<div class="ops-card"><strong>${esc(c.source_name||c.source_code||'Source')}</strong><div class="tiny-muted">${Number(c.designation_count||0).toLocaleString()} designations · ${Number(c.address_count||0).toLocaleString()} addresses</div><div>${esc(sourceSyncLabel(c))}</div></div>`).join('')}</div><div class="table-card" style="margin-top:14px;"><div class="table-wrapper"><table><thead><tr><th>Designation date</th><th>Entity</th><th>Program</th><th>Type</th><th>Source</th></tr></thead><tbody>${records.map(r=>`<tr><td>${esc(r.designation_date||r.added_date||'—')}</td><td><strong>${esc(r.entity_name||r.name||r.address||'—')}</strong></td><td>${esc(r.program_name||'—')}</td><td>${esc(r.record_type||r.entity_type||'—')}</td><td>${esc(r.source_name||r.source_code||'—')}</td></tr>`).join('')||'<tr><td colspan="5"><div class="empty-state">No sanctions records returned.</div></td></tr>'}</tbody></table></div></div>`;
   } catch(error){area.innerHTML=`<div class="ops-empty">Sanctions operations unavailable: ${esc(error.message)}</div>`;}
 }
 
 async function loadPipelines() {
   const area=document.getElementById('pipelinesArea'); area.innerHTML='<div class="empty-state"><div class="loading-spinner" style="margin:0 auto;"></div></div>';
-  const checks=await Promise.all([safeLatest('news','published_at'),safeLatest('aml_addresses','updated_at'),safeLatest('sanctions_designations','updated_at'),safeLatest('compliance_news_signals','created_at'),safeLatest('briefing_runs','created_at'),safeLatest('intelligence_ingestion_runs','created_at')]);
-  const meta=[['News ingestion','published_at',36],['Freeze records','updated_at',36],['Sanctions sync','updated_at',72],['Compliance signals','created_at',36],['Briefing generation','created_at',36],['Intelligence ingestion runs','created_at',72]];
+  const checks=await Promise.all([safeLatest('news','published_at'),safeLatest('aml_addresses','updated_at'),oldestSanctionsSync(),safeLatest('compliance_news_signals','created_at'),safeLatest('briefing_runs','created_at'),safeLatest('intelligence_ingestion_runs','created_at')]);
+  const meta=[['News ingestion','published_at',36],['Freeze records','updated_at',36],['Sanctions · oldest sync','last_synced_at',36],['Compliance signals','created_at',36],['Briefing generation','created_at',36],['Intelligence ingestion runs','created_at',72]];
   area.innerHTML=`<div class="ops-card"><div class="health-list">${checks.map((result,i)=>{const [label,key,threshold]=meta[i];const row=result.row||{};const value=row[key]||row.updated_at||row.created_at;const hours=value?(Date.now()-new Date(value).getTime())/3600000:Infinity;const status=!result.available||!value?'Unavailable':hours<=threshold?'Current':hours<=threshold*3?'Delayed':'Stale';const color=status==='Current'?'var(--green)':status==='Delayed'?'var(--orange)':'var(--red)';return `<div class="health-row"><div><strong>${label}</strong><div class="tiny-muted">${esc(value?opsDate(value):result.error||'No observable timestamp')}</div></div><span style="color:${color};font-weight:700;">${status}</span></div>`;}).join('')}</div></div><div class="ops-empty" style="margin-top:14px;">Health states are calculated only from observed production timestamps. No synthetic uptime or success rate is shown.</div>`;
 }
 
