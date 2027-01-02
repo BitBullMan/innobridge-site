@@ -1,20 +1,20 @@
 {
   "https://www.fincen.gov/news/news-releases/fincen-extends-effective-date-order-prohibiting-certain-transmittals-funds-involving-mexc-global/": {
-    "checked": "2027-01-01T03:51:25.725Z",
+    "checked": "2027-01-02T03:32:13.930Z",
     "status": "matched",
-    "verified": "2027-01-01T03:51:25.725Z",
+    "verified": "2027-01-02T03:32:13.930Z",
     "digest": "8551a0547d2862400484a14bb8dc012bc325ae490eae3d8963e79e1d4a4b0e2b"
   },
   "https://www.gov.uk/government/publications/uk-financial-sanctions-faqs/uk-financial-sanctions-faqs#:~:text=Does%20the%20designation%20of%20Huobi": {
-    "checked": "2027-01-01T03:51:25.884Z",
+    "checked": "2027-01-02T03:32:13.998Z",
     "status": "matched",
-    "verified": "2027-01-01T03:51:25.884Z",
+    "verified": "2027-01-02T03:32:13.998Z",
     "digest": "e4e77d842e895f69307a94334e8cc36b48c1273783a29a9db897cdaafa4ff211"
   },
   "https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A32026R1848#page=72": {
-    "checked": "2027-01-01T03:51:26.560Z",
+    "checked": "2027-01-02T03:32:14.774Z",
     "status": "matched",
-    "verified": "2027-01-01T03:51:26.560Z",
+    "verified": "2027-01-02T03:32:14.774Z",
     "digest": "1a2e76a320ebd10c28e64cdd627901dbf42760f67a010c48862836c1cc05ba46"
   }
 }
